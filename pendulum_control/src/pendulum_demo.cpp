@@ -12,13 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <sched.h>
 #include <unistd.h>
 
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
-
-#include "rttest/rttest.h"
+#include <string>
+#include <vector>
 
 #include "rclcpp/executor_options.hpp"
 #include "rclcpp/node.hpp"
@@ -27,20 +29,40 @@
 #include "rclcpp/subscription_options.hpp"
 #include "rclcpp/utilities.hpp"
 
-#include "tlsf_cpp/tlsf.hpp"
-
 #include "pendulum_msgs/msg/joint_command.hpp"
 #include "pendulum_msgs/msg/joint_state.hpp"
 #include "pendulum_msgs/msg/rttest_results.hpp"
 
+#include "pendulum_control/memory_lock.hpp"
 #include "pendulum_control/pendulum_controller.hpp"
 #include "pendulum_control/pendulum_motor.hpp"
 #include "pendulum_control/rtt_executor.hpp"
 
 using rclcpp::strategies::message_pool_memory_strategy::MessagePoolMemoryStrategy;
 
-template<typename T = void>
-using TLSFAllocator = tlsf_heap_allocator<T>;
+/// Parse "-i <iterations>" from the non-ROS command line arguments.
+/**
+ * \return The number of executor iterations to run, defaulting to 1000.
+ *   A value of 0 (or any negative value) runs until the program is shut down.
+ */
+static size_t parse_iterations(const std::vector<std::string> & args)
+{
+  size_t iterations = 1000;
+  for (size_t i = 1; i < args.size(); ++i) {
+    if (args[i] == "-i" && i + 1 < args.size()) {
+      char * end = nullptr;
+      const long long value = std::strtoll(args[++i].c_str(), &end, 10);  // NOLINT
+      if (end == args[i].c_str() || *end != '\0') {
+        fprintf(stderr, "Invalid iteration count '%s', using %zu\n", args[i].c_str(), iterations);
+        continue;
+      }
+      iterations = value < 0 ? 0 : static_cast<size_t>(value);
+    } else {
+      fprintf(stderr, "Ignoring unknown argument '%s'\n", args[i].c_str());
+    }
+  }
+  return iterations;
+}
 
 int main(int argc, char * argv[])
 {
@@ -63,12 +85,11 @@ int main(int argc, char * argv[])
   auto pendulum_controller = std::make_shared<pendulum_control::PendulumController>(
     std::chrono::nanoseconds(960000), pid);
 
-  // Pass the input arguments to rttest.
-  // rttest will store relevant parameters and allocate buffers for data collection
-  rttest_read_args(argc, argv);
-
   // Pass the input arguments to rclcpp and initialize the signal handler.
   rclcpp::init(argc, argv);
+
+  // Read the number of executor iterations from the remaining (non-ROS) arguments.
+  const size_t iterations = parse_iterations(rclcpp::remove_ros_arguments(argc, argv));
 
   // The MessagePoolMemoryStrategy preallocates a pool of messages to be used by the subscription.
   // Typically, one MessagePoolMemoryStrategy is used per subscription type, and the size of the
@@ -161,8 +182,9 @@ int main(int argc, char * argv[])
   // Initialize the executor.
   rclcpp::ExecutorOptions options;
   // RttExecutor is a special single-threaded executor instrumented to calculate and record
-  // real-time performance statistics.
-  auto executor = std::make_shared<pendulum_control::RttExecutor>(options);
+  // real-time performance statistics. It runs once per millisecond.
+  auto executor = std::make_shared<pendulum_control::RttExecutor>(
+    iterations, std::chrono::milliseconds(1), options);
 
   // Add the motor and controller nodes to the executor.
   executor->add_node(motor_node);
@@ -213,7 +235,9 @@ int main(int argc, char * argv[])
 
   // Set the priority of this thread to the maximum safe value, and set its scheduling policy to a
   // deterministic (real-time safe) algorithm, round robin.
-  if (rttest_set_sched_priority(98, SCHED_RR)) {
+  sched_param sched_param_rr;
+  sched_param_rr.sched_priority = 98;
+  if (sched_setscheduler(0, SCHED_RR, &sched_param_rr) != 0) {
     perror("Couldn't set scheduling priority and policy");
   }
 
@@ -223,8 +247,8 @@ int main(int argc, char * argv[])
   // permissions).
   // Always do this as the last step of the initialization phase.
   // See README.md for instructions on setting permissions.
-  // See rttest/rttest.cpp for more details.
-  if (rttest_lock_and_prefault_dynamic() != 0) {
+  // See pendulum_control/memory_lock.hpp for more details.
+  if (pendulum_control::lock_and_prefault_dynamic() != 0) {
     fprintf(stderr, "Couldn't lock all cached virtual memory.\n");
     fprintf(stderr, "Pagefaults from reading pages not yet mapped into RAM will be recorded.\n");
   }
@@ -232,7 +256,7 @@ int main(int argc, char * argv[])
   // End initialization phase
 
   // Unlike the default SingleThreadedExecutor::spin function, RttExecutor::spin runs in
-  // bounded time (for as many iterations as specified in the rttest parameters).
+  // bounded time (for as many iterations as specified with -i).
   executor->spin();
   // Once the executor has exited, notify the physics simulation to stop running.
   pendulum_motor->set_done(true);

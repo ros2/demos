@@ -22,12 +22,14 @@
 #endif
 #endif
 
+#include <pthread.h>
+#include <sched.h>
+
 #include <chrono>
 #include <cmath>
+#include <ctime>
 #include <memory>
-
-#include "rttest/rttest.h"
-#include "rttest/utils.hpp"
+#include <stdexcept>
 
 #include "pendulum_msgs/msg/joint_command.hpp"
 #include "pendulum_msgs/msg/joint_state.hpp"
@@ -77,7 +79,11 @@ public:
   {
     // Calculate physics engine timestep.
     dt_ = physics_update_period_.count() / (1000.0 * 1000.0 * 1000.0);
-    uint64_to_timespec(physics_update_period_.count(), &physics_update_timespec_);
+    const auto period_sec =
+      std::chrono::duration_cast<std::chrono::seconds>(physics_update_period_);
+    physics_update_timespec_.tv_sec = static_cast<time_t>(period_sec.count());
+    physics_update_timespec_.tv_nsec =
+      static_cast<long>((physics_update_period_ - period_sec).count());  // NOLINT
 
     // Initialize a separate high-priority thread to run the physics update loop.
     pthread_attr_init(&thread_attr_);
@@ -196,7 +202,6 @@ private:
   // Set kinematic and dynamic properties of the pendulum based on state inputs
   void * physics_update()
   {
-    rttest_lock_and_prefault_dynamic();
     while (!done_) {
       state_.acceleration = GRAVITY * std::sin(state_.position - M_PI / 2.0) / properties_.length +
         state_.torque / (properties_.mass * properties_.length * properties_.length);

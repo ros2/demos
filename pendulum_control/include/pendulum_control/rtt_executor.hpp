@@ -15,36 +15,72 @@
 #ifndef PENDULUM_CONTROL__RTT_EXECUTOR_HPP_
 #define PENDULUM_CONTROL__RTT_EXECUTOR_HPP_
 
-#include <cassert>
-#include <cstdlib>
-#include <cstring>
-#include <memory>
-#include <vector>
+#include <sys/resource.h>
 
-#include "rttest/rttest.h"
-#include "rttest/utils.hpp"
-
-#include "rmw/rmw.h"
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <ctime>
+#include <limits>
 
 #include "rclcpp/executor.hpp"
 #include "rclcpp/macros.hpp"
+#include "rclcpp/utilities.hpp"
+
+#include "pendulum_msgs/msg/rttest_results.hpp"
 
 namespace pendulum_control
 {
-/// Instrumented executor that syncs Executor::spin functions with rttest_spin.
+
+/// Real-time performance statistics accumulated by the RttExecutor.
+struct RttResults
+{
+  /// Number of loop iterations recorded.
+  size_t samples = 0;
+  /// Wakeup latency of the most recent iteration, in nanoseconds.
+  int64_t last_latency = 0;
+  /// Minimum wakeup latency, in nanoseconds.
+  int64_t min_latency = std::numeric_limits<int64_t>::max();
+  /// Maximum wakeup latency, in nanoseconds.
+  int64_t max_latency = std::numeric_limits<int64_t>::min();
+  /// Mean wakeup latency, in nanoseconds.
+  double mean_latency = 0.0;
+  /// Sum of squared differences from the mean (Welford's algorithm).
+  double latency_m2 = 0.0;
+  /// Minor pagefaults on the executor thread since spinning started.
+  uint64_t minor_pagefaults = 0;
+  /// Major pagefaults on the executor thread since spinning started.
+  uint64_t major_pagefaults = 0;
+
+  /// Population standard deviation of the wakeup latency.
+  double latency_stddev() const
+  {
+    return samples > 0 ? std::sqrt(latency_m2 / static_cast<double>(samples)) : 0.0;
+  }
+};
+
+/// Instrumented executor that runs spin_some at a fixed period and measures wakeup latency.
+/**
+ * Each iteration sleeps until an absolute deadline, records how late the wakeup was, does all
+ * available work, and records the pagefaults incurred on this thread.
+ * Statistics are accumulated incrementally, so no memory is allocated while spinning.
+ */
 class RttExecutor : public rclcpp::Executor
 {
 public:
   /// Constructor.
   /**
-   * Extends default Executor constructor.
+   * \param[in] iterations Number of iterations to run; 0 runs until rclcpp is shut down.
+   * \param[in] period Time between iterations.
+   * \param[in] options Options passed to rclcpp::Executor.
    */
-  RttExecutor(
+  explicit RttExecutor(
+    size_t iterations,
+    std::chrono::nanoseconds period = std::chrono::milliseconds(1),
     const rclcpp::ExecutorOptions & options = rclcpp::ExecutorOptions())
-  : rclcpp::Executor(options), running(false)
+  : rclcpp::Executor(options), iterations_(iterations), period_(period)
   {
-    rttest_ready = rttest_running();
-    memset(&start_time_, 0, sizeof(timespec));
   }
 
   /// Default destructor.
@@ -54,7 +90,13 @@ public:
   // \return True if rclcpp is running and if the "running" boolean is set to true.
   bool is_running() const
   {
-    return rclcpp::ok() && running;
+    return rclcpp::ok() && running_;
+  }
+
+  /// Return the statistics accumulated so far.
+  const RttResults & get_results() const
+  {
+    return results_;
   }
 
   /// Fill in an RttestResults message with data from the executor.
@@ -64,85 +106,117 @@ public:
    * major and minor pagefaults, and the current time.
    */
   // \param[out] msg The message to fill out.
+  // \return False if no statistics are available yet.
   bool set_rtt_results_message(pendulum_msgs::msg::RttestResults & msg) const
   {
-    if (!results_available) {
+    if (results_.samples == 0) {
       return false;
     }
-    msg.cur_latency = last_sample;
-    msg.mean_latency = results.mean_latency;
-    assert(results.min_latency >= 0);
-    assert(results.max_latency >= 0);
-    msg.min_latency = results.min_latency;
-    msg.max_latency = results.max_latency;
-    msg.minor_pagefaults = results.minor_pagefaults;
-    msg.major_pagefaults = results.major_pagefaults;
+    // Wakeups use an absolute deadline, so latencies are never negative.
+    msg.cur_latency = static_cast<uint64_t>(results_.last_latency);
+    msg.mean_latency = results_.mean_latency;
+    msg.min_latency = static_cast<uint64_t>(results_.min_latency);
+    msg.max_latency = static_cast<uint64_t>(results_.max_latency);
+    msg.minor_pagefaults = results_.minor_pagefaults;
+    msg.major_pagefaults = results_.major_pagefaults;
     timespec curtime;
     clock_gettime(CLOCK_MONOTONIC, &curtime);
-    msg.stamp.sec = curtime.tv_sec;
-    msg.stamp.nanosec = curtime.tv_nsec;
+    msg.stamp.sec = static_cast<int32_t>(curtime.tv_sec);
+    msg.stamp.nanosec = static_cast<uint32_t>(curtime.tv_nsec);
 
     return true;
   }
 
-  /// Wrap executor::spin into rttest_spin.
-  // Do all the work available to the executor for as many iterations specified by rttest.
-  void spin()
+  /// Run spin_some once per period until the iteration count is reached or rclcpp shuts down.
+  void spin() override
   {
-    // This call will block until rttest is finished, calling loop_callback at periodic intervals
-    // specified on the command line.
-    rttest_spin(RttExecutor::loop_callback, static_cast<void *>(this));
+    rusage usage;
+    getrusage(RUSAGE_THREAD, &usage);
+    const uint64_t initial_minflt = static_cast<uint64_t>(usage.ru_minflt);
+    const uint64_t initial_majflt = static_cast<uint64_t>(usage.ru_majflt);
+    printf("Initial major pagefaults: %lu\n", initial_majflt);
+    printf("Initial minor pagefaults: %lu\n", initial_minflt);
 
-    // Clean up state and write results after rttest has finished spinning.
-    running = false;
-    rttest_write_results();
-    if (rttest_running()) {
-      rttest_finish();
+    const int64_t start_ns = monotonic_now_ns();
+    running_ = true;
+    for (size_t i = 0; (iterations_ == 0 || i < iterations_) && rclcpp::ok(); ++i) {
+      const int64_t deadline_ns = start_ns + static_cast<int64_t>(i) * period_.count();
+      const timespec deadline = to_timespec(deadline_ns);
+      clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, nullptr);
+      const int64_t latency = monotonic_now_ns() - deadline_ns;
+
+      // Single-threaded spin_some: do as much work as we have available.
+      spin_some();
+
+      getrusage(RUSAGE_THREAD, &usage);
+      results_.minor_pagefaults = static_cast<uint64_t>(usage.ru_minflt) - initial_minflt;
+      results_.major_pagefaults = static_cast<uint64_t>(usage.ru_majflt) - initial_majflt;
+      record_latency(latency);
     }
-    rttest_ready = rttest_running();
+    running_ = false;
+
+    print_results();
   }
-
-  /// Core component of the executor. Do a little bit of work and update extra state.
-  // \param[in] Anonymous argument, will be cast as a pointer to an RttExecutor.
-  static void * loop_callback(void * arg)
-  {
-    // Cast the argument so that we can access the executor's state.
-    RttExecutor * executor = static_cast<RttExecutor *>(arg);
-    // If the input pointer was NULL or invalid, or if rclcpp has stopped, signal rttest to stop.
-    if (!executor || !rclcpp::ok()) {
-      rttest_finish();
-      return 0;
-    }
-    // Single-threaded spin_some: do as much work as we have available.
-    executor->spin_some();
-
-    // Retrieve rttest statistics accumulated so far and store them in the executor.
-    if (rttest_get_statistics(&executor->results) >= 0) {
-      executor->results_available = true;
-    }
-    rttest_get_sample_at(executor->results.iteration, &executor->last_sample);
-    // In case this boolean wasn't set, notify that we've recently run the callback.
-    executor->running = true;
-    return 0;
-  }
-
-  /// For storing accumulated performance statistics.
-  rttest_results results;
-  /// Whether results are currently available.
-  bool results_available{false};
-  /// True if the executor is spinning.
-  bool running;
-  /// True if rttest has initialized and hasn't been stopped yet.
-  bool rttest_ready;
-
-  /// The most recent sample, used for statistics.
-  int64_t last_sample;
-
-protected:
-  /// Absolute timestamp at which the first data point was collected in rttest.
-  timespec start_time_;
 
 private:
+  static int64_t monotonic_now_ns()
+  {
+    timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return static_cast<int64_t>(now.tv_sec) * 1000000000 + now.tv_nsec;
+  }
+
+  static timespec to_timespec(int64_t ns)
+  {
+    timespec t;
+    t.tv_sec = static_cast<time_t>(ns / 1000000000);
+    t.tv_nsec = static_cast<long>(ns % 1000000000);  // NOLINT for C type long
+    return t;
+  }
+
+  void record_latency(int64_t latency)
+  {
+    results_.last_latency = latency;
+    if (latency < results_.min_latency) {
+      results_.min_latency = latency;
+    }
+    if (latency > results_.max_latency) {
+      results_.max_latency = latency;
+    }
+    ++results_.samples;
+    const double delta = static_cast<double>(latency) - results_.mean_latency;
+    results_.mean_latency += delta / static_cast<double>(results_.samples);
+    results_.latency_m2 += delta * (static_cast<double>(latency) - results_.mean_latency);
+  }
+
+  void print_results() const
+  {
+    if (results_.samples == 0) {
+      printf("No real-time statistics were recorded.\n");
+      return;
+    }
+    printf(
+      "Real-time statistics:\n"
+      "  - Minor pagefaults: %lu\n"
+      "  - Major pagefaults: %lu\n"
+      "  Latency (time after deadline was missed):\n"
+      "    - Min: %ld ns\n"
+      "    - Max: %ld ns\n"
+      "    - Mean: %f ns\n"
+      "    - Standard deviation: %f\n\n",
+      results_.minor_pagefaults,
+      results_.major_pagefaults,
+      results_.min_latency,
+      results_.max_latency,
+      results_.mean_latency,
+      results_.latency_stddev());
+  }
+
+  size_t iterations_;
+  std::chrono::nanoseconds period_;
+  RttResults results_;
+  bool running_{false};
+
   RCLCPP_DISABLE_COPY(RttExecutor)
 };
 
