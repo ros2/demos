@@ -76,6 +76,7 @@ LoggerConfig::handle_logger_config_request(
       this->get_logger(), "Error setting severity: %s", rcutils_get_error_string().str);
     rcutils_reset_error();
     response->success = false;
+    return;
   }
   response->success = true;
 }
