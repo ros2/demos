@@ -20,8 +20,6 @@
 #include "rclcpp/qos.hpp"
 #include "rclcpp/utilities.hpp"
 
-#include "rttest/utils.hpp"
-
 #include "pendulum_msgs/msg/joint_command.hpp"
 #include "pendulum_msgs/msg/joint_state.hpp"
 #include "pendulum_msgs/msg/rttest_results.hpp"

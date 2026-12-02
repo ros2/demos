@@ -10,8 +10,8 @@ Follow the instructions to build ROS 2 from source: https://docs.ros.org/en/roll
 . install/pendulum_control/bin/pendulum_demo
 ```
 
-A few command line arguments related to real-time performance profiling are provided by rttest.
-See https://github.com/ros2/rttest/blob/master/README.md for more information.
+By default the demo runs its control loop for 1000 iterations of 1 millisecond each.
+Use `-i <iterations>` to change this; `-i 0` runs until the demo is interrupted.
 
 ## Running with real-time performance
 
@@ -19,7 +19,7 @@ The demo will print out its performance statistics continuously and at the end o
 
 Example final output:
 ```
-rttest statistics:
+Real-time statistics:
   - Minor pagefaults: 0
   - Major pagefaults: 0
   Latency (time after deadline was missed):
@@ -57,13 +57,3 @@ However, do NOT set the limit to 99 because then your processes could interfere 
 This demo will attempt to run the control loop at priority 98.
 
 With these settings you can get decent average performance even if you don't have the RT_PREEMPT kernel installed, but you will likely see an unacceptably large maximum latency and periodic latency spikes.
-
-## Dynamic allocation
-
-The demo will also print to the console whenever `malloc` is called, along with debug symbols from the backtrace for that stack.
-
-If you search the output of the demo, you will see that `malloc` is only called during the initialization phase of the program.
-
-This is consistent with the requirements of real-time programming (to prevent non-determinstic blocking in the allocator).
-
-However, without memory locking, you may still see some pagefaults due to reading memory that was allocated but not read into cache.
