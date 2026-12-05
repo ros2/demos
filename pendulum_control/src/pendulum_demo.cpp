@@ -166,9 +166,12 @@ int main(int argc, char * argv[])
       pendulum_controller->on_pendulum_setpoint(msg);
     };
 
-  // Receive the most recently published message from the teleop node publisher.
+  // Receive the most recently published message from the teleop node publisher, even if it was
+  // published before this subscription was matched.  That needs transient local durability, and
+  // in practice a reliable subscription as well: Fast DDS and Cyclone DDS do not send earlier
+  // messages to a best effort one.
   auto qos_setpoint_sub = qos;
-  qos_setpoint_sub.transient_local();
+  qos_setpoint_sub.reliable().transient_local();
 
   auto setpoint_sub = controller_node->create_subscription<pendulum_msgs::msg::JointCommand>(
     "pendulum_setpoint", qos_setpoint_sub, controller_command_callback,

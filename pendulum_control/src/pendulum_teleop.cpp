@@ -16,10 +16,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <memory>
-#include <utility>
 
-#include "rclcpp/executors/single_threaded_executor.hpp"
 #include "rclcpp/node.hpp"
 #include "rclcpp/qos.hpp"
 #include "rclcpp/utilities.hpp"
@@ -29,6 +26,40 @@
 using namespace std::chrono_literals;
 
 // Non real-time safe node for publishing a user-specified pendulum setpoint exactly once
+
+// Publish the setpoint once. Returns true if it was received by pendulum_demo.
+static bool send_setpoint(double command)
+{
+  auto teleop_node = rclcpp::Node::make_shared("pendulum_teleop");
+
+  auto qos = rclcpp::QoS(rclcpp::KeepLast(10)).transient_local().reliable();
+
+  auto pub =
+    teleop_node->create_publisher<pendulum_msgs::msg::JointCommand>("pendulum_setpoint", qos);
+
+  // Wait for the setpoint subscription of pendulum_demo to be discovered before publishing:
+  // the message is only kept for as long as this node exists.
+  const auto deadline = std::chrono::steady_clock::now() + 10s;
+  while (pub->get_subscription_count() == 0) {
+    if (!rclcpp::ok() || std::chrono::steady_clock::now() >= deadline) {
+      fprintf(stderr, "No subscription found on pendulum_setpoint, is pendulum_demo running?\n");
+      return false;
+    }
+    rclcpp::sleep_for(10ms);
+  }
+
+  pendulum_msgs::msg::JointCommand msg;
+  msg.position = command;
+  pub->publish(msg);
+
+  // Do not exit before the subscription has received the message.
+  if (!pub->wait_for_all_acked(10s)) {
+    fprintf(stderr, "The setpoint was not acknowledged by the subscription.\n");
+    return false;
+  }
+  printf("Teleop message published.\n");
+  return true;
+}
 
 int main(int argc, char * argv[])
 {
@@ -43,27 +74,10 @@ int main(int argc, char * argv[])
     command = atof(argv[1]);
   }
 
-  auto teleop_node = rclcpp::Node::make_shared("pendulum_teleop");
-
-  auto qos = rclcpp::QoS(rclcpp::KeepLast(10)).transient_local().reliable();
-
-  auto pub =
-    teleop_node->create_publisher<pendulum_msgs::msg::JointCommand>("pendulum_setpoint", qos);
-
-  auto msg = std::make_unique<pendulum_msgs::msg::JointCommand>();
-  msg->position = command;
-
-  rclcpp::executors::SingleThreadedExecutor executor;
-  executor.add_node(teleop_node);
-
-  rclcpp::sleep_for(500ms);
-  pub->publish(std::move(msg));
-  executor.spin_some();
-  printf("Teleop message published.\n");
-  rclcpp::sleep_for(1s);
+  const bool sent = send_setpoint(command);
   printf("Teleop node exited.\n");
 
   rclcpp::shutdown();
 
-  return 0;
+  return sent ? 0 : 1;
 }
