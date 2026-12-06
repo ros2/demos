@@ -17,6 +17,7 @@
 
 #include <sys/resource.h>
 
+#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -142,7 +143,15 @@ public:
     for (size_t i = 0; (iterations_ == 0 || i < iterations_) && rclcpp::ok(); ++i) {
       const int64_t deadline_ns = start_ns + static_cast<int64_t>(i) * period_.count();
       const timespec deadline = to_timespec(deadline_ns);
-      clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, nullptr);
+      // A signal interrupts the sleep.  Stop if it was a request to shut down; otherwise resume
+      // the sleep, so that the wakeup is never early.
+      int ret;
+      do {
+        ret = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, nullptr);
+      } while (ret == EINTR && rclcpp::ok());
+      if (ret != 0) {
+        break;
+      }
       const int64_t latency = monotonic_now_ns() - deadline_ns;
 
       // Single-threaded spin_some: do as much work as we have available.
