@@ -27,6 +27,7 @@ from matplotlib.lines import Line2D
 import matplotlib.pyplot as plt
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.impl.rcutils_logger import RcutilsLogger
 import rclpy.logging
 from rclpy.publisher import Publisher
@@ -329,6 +330,8 @@ class DataReceivingThread(Thread):
         self.node = rclpy.create_node('topic_monitor')
         try:
             run_topic_listening(self.node, self.topic_monitor, self.options)
+        except ExternalShutdownException:
+            pass
         except KeyboardInterrupt:
             self.stop()
             raise
@@ -450,6 +453,8 @@ def main() -> None:
                 if time_to_sleep > 0:
                     time.sleep(time_to_sleep)
 
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
     finally:
         if data_receiving_thread.is_alive():
             data_receiving_thread.stop()
