@@ -16,7 +16,7 @@ It contains two components, which can also be run together with the `logging_dem
 ## **Build**
 
 ```bash
-colcon build --packages-select logging_demo
+colcon build --packages-up-to logging_demo
 ```
 
 ## **Run**
@@ -25,17 +25,21 @@ colcon build --packages-select logging_demo
 
 ```bash
 # Open new terminal
+source install/setup.bash
 ros2 run logging_demo logging_demo_main
 ```
 
 You should see INFO messages such as `Publishing: 'Current count: 0'`, followed a few seconds later by `Setting severity threshold to DEBUG` and then DEBUG messages such as `Count is even (expression evaluated to true)`.
 
+Once DEBUG is enabled, you will also see the error `Modulo divisor cannot be 0` each time the counter is 0. This is expected: the function evaluated by `RCLCPP_DEBUG_FUNCTION` checks whether the counter divides 12, and it logs this error instead of dividing by 0.
+
 ### **2 - Change the severity level at runtime**
 
-With the demo running, call the `config_logger` service from another terminal. For example, to show only WARN and more severe messages from `logger_usage_demo`:
+The demo sets `logger_usage_demo` to DEBUG about 5.5 seconds after it starts, which overrides any level set before then. Wait until you see `Setting severity threshold to DEBUG`, then call the `config_logger` service from another terminal. For example, to show only WARN and more severe messages from `logger_usage_demo`:
 
 ```bash
 # Open new terminal
+source install/setup.bash
 ros2 service call /config_logger logging_demo/srv/ConfigLogger "{logger_name: 'logger_usage_demo', level: WARN}"
 ```
 
@@ -46,8 +50,11 @@ Valid levels are `DEBUG`, `INFO`, `WARN`, `ERROR` and `FATAL`. The response's `s
 You can also set a logger's level when starting the demo:
 
 ```bash
-ros2 run logging_demo logging_demo_main --ros-args --log-level logger_usage_demo:=debug
+source install/setup.bash
+ros2 run logging_demo logging_demo_main --ros-args --log-level logger_usage_demo:=warn
 ```
+
+The level set this way only lasts until the demo switches `logger_usage_demo` to DEBUG after about 5.5 seconds.
 
 ## **More Information**
 
