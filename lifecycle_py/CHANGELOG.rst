@@ -2,6 +2,20 @@
 Changelog for package lifecycle_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Add missing launch dependencies to lifecycle demos (`#821 <https://github.com/ros2/demos/issues/821>`_) (`#822 <https://github.com/ros2/demos/issues/822>`_)
+  The lifecycle and lifecycle_py packages install launch files that
+  import launch and launch_ros, but did not declare them as exec
+  dependencies.
+  The lifecycle_py launch file also runs the lifecycle_listener and
+  lifecycle_service_client executables from the lifecycle package, which
+  was only declared as a test dependency; make it an exec dependency.
+  (cherry picked from commit 57b55c573f5ba4b092ab94efa0e459be73bd67f9)
+  Co-authored-by: Chris Lalancette <clalancette@gmail.com>
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Contributors: mergify[bot]
+
 0.37.10 (2026-10-23)
 --------------------
 * Run lifecycle_py/test with RMW isolation (`#798 <https://github.com/ros2/demos//issues/798>`_) (`#799 <https://github.com/ros2/demos//issues/799>`_)
