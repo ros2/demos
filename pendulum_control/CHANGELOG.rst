@@ -2,8 +2,8 @@
 Changelog for package pendulum_control
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.38.2 (2026-12-09)
+-------------------
 * pendulum_control: fix the flaky teleop test and the negative latency (`#827 <https://github.com/ros2/demos/issues/827>`_)
   * pendulum_control: make the teleop setpoint delivery reliable
   test_pendulum_teleop is flaky: pendulum_demo sometimes never receives

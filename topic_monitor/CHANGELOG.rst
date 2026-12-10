@@ -2,8 +2,8 @@
 Changelog for package topic_monitor
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.38.2 (2026-12-09)
+-------------------
 * Handle ExternalShutdownException. (`#828 <https://github.com/ros2/demos/issues/828>`_)
   Catch ExternalShutdownException (and KeyboardInterrupt) in the
   topic_monitor scripts so that they exit cleanly on SIGINT/SIGTERM

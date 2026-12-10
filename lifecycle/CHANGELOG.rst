@@ -2,8 +2,8 @@
 Changelog for package lifecycle
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.38.2 (2026-12-09)
+-------------------
 * Add missing launch dependencies to lifecycle demos (`#821 <https://github.com/ros2/demos/issues/821>`_)
   The lifecycle and lifecycle_py packages install launch files that
   import launch and launch_ros, but did not declare them as exec

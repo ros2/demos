@@ -2,8 +2,8 @@
 Changelog for package logging_demo
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.38.2 (2026-12-09)
+-------------------
 * logging_demo: add README (`#826 <https://github.com/ros2/demos/issues/826>`_)
 * logging_demo: return early when setting the logger level fails (`#825 <https://github.com/ros2/demos/issues/825>`_)
   If rcutils_logging_set_logger_level() failed, the config_logger service set response->success to false but then fell through and overwrote it with true, so callers were told the call succeeded. Add the missing return, matching the other error branches.

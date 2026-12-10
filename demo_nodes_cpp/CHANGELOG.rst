@@ -2,8 +2,8 @@
 Changelog for package demo_nodes_cpp
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.38.2 (2026-12-09)
+-------------------
 * Define get_rcl_allocator() for the custom allocator tutorial (`#823 <https://github.com/ros2/demos/issues/823>`_)
   `rclcpp` is removing the deprecated conversion of C++ allocators to
   rcl allocators, since it is not valid, so allocators other than
