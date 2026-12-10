@@ -2,6 +2,18 @@
 Changelog for package demo_nodes_cpp
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Define get_rcl_allocator() for the custom allocator tutorial (`#823 <https://github.com/ros2/demos/issues/823>`_)
+  `rclcpp` is removing the deprecated conversion of C++ allocators to
+  rcl allocators, since it is not valid, so allocators other than
+  `std::allocator<void>` need to define `rcl_allocator_t
+  get_rcl_allocator()`, as recommended since
+  https://github.com/ros2/rclcpp/pull/3058 (Lyrical). This allocator
+  uses `malloc()` and `free()`, so its rcl allocator can count calls and
+  forward them.
+* Contributors: Christophe Bedard
+
 0.38.1 (2026-10-23)
 -------------------
 * demo_nodes_cpp: provide get_rcl_allocator() for the pmr allocator tutorial (`#817 <https://github.com/ros2/demos//issues/817>`_)

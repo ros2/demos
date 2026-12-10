@@ -2,6 +2,9 @@
 Changelog for package image_tools
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+
 0.38.1 (2026-10-23)
 -------------------
 * Delete old-style ament_export_libraries() call in image_tools (`#813 <https://github.com/ros2/demos//issues/813>`_)

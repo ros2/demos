@@ -2,6 +2,18 @@
 Changelog for package lifecycle
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Add missing launch dependencies to lifecycle demos (`#821 <https://github.com/ros2/demos/issues/821>`_)
+  The lifecycle and lifecycle_py packages install launch files that
+  import launch and launch_ros, but did not declare them as exec
+  dependencies.
+  The lifecycle_py launch file also runs the lifecycle_listener and
+  lifecycle_service_client executables from the lifecycle package, which
+  was only declared as a test dependency; make it an exec dependency.
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Contributors: Chris Lalancette
+
 0.38.1 (2026-10-23)
 -------------------
 * Use the SPDX identifier Apache-2.0 in license declarations (`#809 <https://github.com/ros2/demos//issues/809>`_)

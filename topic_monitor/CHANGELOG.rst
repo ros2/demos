@@ -2,6 +2,22 @@
 Changelog for package topic_monitor
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Handle ExternalShutdownException. (`#828 <https://github.com/ros2/demos/issues/828>`_)
+  Catch ExternalShutdownException (and KeyboardInterrupt) in the
+  topic_monitor scripts so that they exit cleanly on SIGINT/SIGTERM
+  instead of printing a traceback.
+  In data_publisher, only install the rclpy SIGTERM handler, so that
+  SIGINT becomes a plain KeyboardInterrupt while the context is still
+  valid.  That lets us publish the final -1 "offline" message outside
+  of the exception handler, from the same place as the --end-after
+  path, without racing against the context being shut down.
+  While we are in here, switch data_publisher to the rclpy.init()
+  context manager so the context is always shut down on exit.
+  Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+* Contributors: Chris Lalancette
+
 0.38.1 (2026-10-23)
 -------------------
 * Use the SPDX identifier Apache-2.0 in license declarations (`#809 <https://github.com/ros2/demos//issues/809>`_)

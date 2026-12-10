@@ -2,6 +2,9 @@
 Changelog for package demo_nodes_cpp_native
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+
 0.38.1 (2026-10-23)
 -------------------
 * Link demo_nodes_cpp_native against the rmw_fastrtps_cpp CMake target (`#815 <https://github.com/ros2/demos//issues/815>`_)
