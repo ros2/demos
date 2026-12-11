@@ -5,7 +5,7 @@ This is a simple demo robot with all components from publishing **joint states**
 ## **Build**
 
 ```bash
-colcon build --package-select dummy_map_server dummy_sensors dummy_robot_bringup
+colcon build --packages-select dummy_map_server dummy_sensors dummy_robot_bringup
 ```
 
 ## **Run**
