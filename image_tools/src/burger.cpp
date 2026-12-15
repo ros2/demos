@@ -142,7 +142,7 @@ cv::Mat & Burger::render_burger(size_t width, size_t height)
     x[b] += x_inc[b];
     y[b] += y_inc[b];
     // bounce as needed
-    if (x[b] < 0 || x[b] > width_i - burger_template.size().width - 1) {
+    if ((x[b] < 0) || (x[b] > width_i - burger_template.size().width - 1)) {
       x_inc[b] *= -1;
       if (x[b] < 0) {
         x[b] = 0;
@@ -150,7 +150,7 @@ cv::Mat & Burger::render_burger(size_t width, size_t height)
         x[b] = width_i - burger_template.size().width;
       }
     }
-    if (y[b] < 0 || y[b] > height_i - burger_template.size().height - 1) {
+    if ((y[b] < 0) || (y[b] > height_i - burger_template.size().height - 1)) {
       y_inc[b] *= -1;
       if (y[b] < 0) {
         y[b] = 0;
