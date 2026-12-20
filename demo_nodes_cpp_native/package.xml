@@ -20,7 +20,7 @@
 
   <depend>rclcpp</depend>
   <depend>rclcpp_components</depend>
-  <depend>rmw_fastrtps_cpp</depend>
+  <depend>rmw_fastdds_cpp</depend>
   <depend>example_interfaces</depend>
 
   <test_depend>ament_cmake_pytest</test_depend>
