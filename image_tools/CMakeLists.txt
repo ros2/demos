@@ -47,7 +47,7 @@ install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
 
 ament_export_targets(${PROJECT_NAME})
 
-ament_export_dependencies(rclcpp_components)
+ament_export_dependencies(rclcpp_components sensor_msgs std_msgs)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
