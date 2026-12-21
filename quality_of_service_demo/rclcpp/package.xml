@@ -6,11 +6,11 @@
   <description>C++ Demo applications for Quality of Service features</description>
 
   <maintainer email="aditya.pande@openrobotics.org">Aditya Pande</maintainer>
-  <maintainer email="audrow@openrobotics.org">Audrow Nash</maintainer>
 
   <license>Apache-2.0</license>
 
   <author email="ros-contributions@amazon.com">Amazon ROS Contributions</author>
+  <author email="audrow@openrobotics.org">Audrow Nash</author>
   <author>Emerson Knapp</author>
   <author email="mabel@openrobotics.org">Mabel Zhang</author>
 

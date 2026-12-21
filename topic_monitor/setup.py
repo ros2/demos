@@ -22,8 +22,8 @@ setup(
         'setuptools',
     ],
     zip_safe=True,
-    maintainer='Aditya Pande, Audrow Nash, Michael Jeronimo',
-    maintainer_email='aditya.pande@openrobotics.org, audrow@openrobotics.org, michael.jeronimo@openrobotics.org',  # noqa: E501
+    maintainer='Aditya Pande, Michael Jeronimo',
+    maintainer_email='aditya.pande@openrobotics.org, michael.jeronimo@openrobotics.org',
     keywords=['ROS'],
     classifiers=[
         'Intended Audience :: Developers',

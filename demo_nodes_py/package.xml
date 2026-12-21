@@ -8,10 +8,10 @@
   </description>
 
   <maintainer email="aditya.pande@openrobotics.org">Aditya Pande</maintainer>
-  <maintainer email="audrow@openrobotics.org">Audrow Nash</maintainer>
 
   <license>Apache-2.0</license>
 
+  <author email="audrow@openrobotics.org">Audrow Nash</author>
   <author email="esteve@osrfoundation.org">Esteve Fernandez</author>
   <author email="mabel@openrobotics.org">Mabel Zhang</author>
   <author email="michael@openrobotics.org">Michael Carroll</author>
