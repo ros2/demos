@@ -1,6 +1,6 @@
 ## **What Is This?**
 
-This demo provides an example of further **Quality-Of-Service (QoS) configurability** as well as **Publication Modes** in a ROS 2 node via the use of `rmw_fastrtps_cpp` Application Programming Interface (API).
+This demo provides an example of further **Quality-Of-Service (QoS) configurability** as well as **Publication Modes** in a ROS 2 node via the use of `rmw_fastdds_cpp` Application Programming Interface (API).
 
 The example utilitises `eprosima::fastdds::statistics::dds::DomainParticipant` as well as `eprosima::fastdds::dds::DataWriter`.
 
@@ -37,15 +37,15 @@ When executed correctly, the following strings should be printed to the terminal
 
 ## **FAQ**
 
-`Q`: Why use `rmw_fastrtps_cpp` API directly?
+`Q`: Why use `rmw_fastdds_cpp` API directly?
 
-`A`: ROS 2 only allows for the configuration of certain middleware QoS (see [ROS 2 QoS policies](https://docs.ros.org/en/foxy/Concepts/About-Quality-of-Service-Settings.html#qos-policies)). In addition to ROS 2 QoS policies, `rmw_fastrtps` sets two more **Fast DDS** configurable parameters:
+`A`: ROS 2 only allows for the configuration of certain middleware QoS (see [ROS 2 QoS policies](https://docs.ros.org/en/foxy/Concepts/About-Quality-of-Service-Settings.html#qos-policies)). In addition to ROS 2 QoS policies, `rmw_fastdds` sets two more **Fast DDS** configurable parameters:
 
 >**History memory policy**: `PREALLOCATED_WITH_REALLOC_MEMORY_MODE`
 
 >**Publication mode**: `ASYNCHRONOUS_PUBLISH_MODE`
 
-In addition, `rmw_fastrtps` offers the possibility to further configure **Fast DDS**:
+In addition, `rmw_fastdds` offers the possibility to further configure **Fast DDS**:
 
 >[Change publication mode](https://github.com/ros2/rmw_fastrtps#change-publication-mode)
 

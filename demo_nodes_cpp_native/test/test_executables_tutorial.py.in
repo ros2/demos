@@ -35,7 +35,7 @@ class TestExecutablesTutorial(unittest.TestCase):
             filtered_prefixes=get_default_filtered_prefixes() + [
                 'service not available, waiting again...'
             ],
-            filtered_rmw_implementation='rmw_fastrtps_cpp'
+            filtered_rmw_implementation='rmw_fastdds_cpp'
         )
         output_files = '@DEMO_NODES_CPP_EXPECTED_OUTPUT@'.split(';')
         for process, output_file in zip(processes_under_test, output_files):

@@ -2,9 +2,9 @@ cmake_minimum_required(VERSION 3.20)
 
 project(demo_nodes_cpp_native)
 
-find_package(rmw_fastrtps_cpp QUIET)
-if(NOT rmw_fastrtps_cpp_FOUND)
-  message(STATUS "Could not find rmw_fastrtps_cpp - skipping")
+find_package(rmw_fastdds_cpp QUIET)
+if(NOT rmw_fastdds_cpp_FOUND)
+  message(STATUS "Could not find rmw_fastdds_cpp - skipping")
   return()
 endif()
 
@@ -31,7 +31,7 @@ target_link_libraries(talker_native PUBLIC
   rclcpp_components::component
   ament_cmake_ros_core::ament_ros_defaults)
 target_link_libraries(talker_native PRIVATE
-  rmw_fastrtps_cpp::rmw_fastrtps_cpp)
+  rmw_fastdds_cpp::rmw_fastdds_cpp)
 rclcpp_components_register_node(talker_native PLUGIN "demo_nodes_cpp_native::Talker" EXECUTABLE talker)
 install(TARGETS
   talker_native
@@ -74,8 +74,8 @@ if(BUILD_TESTING)
     TARGET test_tutorial_${exe_list_underscore}
     TIMEOUT 30
     ENV
-    RCL_ASSERT_RMW_ID_MATCHES=rmw_fastrtps_cpp
-    RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+    RCL_ASSERT_RMW_ID_MATCHES=rmw_fastdds_cpp
+    RMW_IMPLEMENTATION=rmw_fastdds_cpp
   )
   foreach(executable ${tutorial_executables})
     set_property(
